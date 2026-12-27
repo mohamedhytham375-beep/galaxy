@@ -1339,7 +1339,7 @@ function camera(){
   var Ri2=0.80*galScaleNow()*Math.pow(Math.max(galR,0.3),0.5);
   return {eye:eye,vp:mul(proj,view),f:ff,r:rr,u:uu,fov:fov,dive:dive,Ri:Ri2,gs:galScaleNow()};
 }
-function galScaleNow(){var asp=W/H;var br=1.0+0.011*Math.sin(simTime*0.17)+0.004*Math.sin(simTime*0.43+1.1);return Math.pow(galR,0.62)*FILL*camDist*Math.tan(FOV/2)*Math.min(1,asp)*(asp>1.15?0.74:0.80)*br;}
+function galScaleNow(){var asp=W/H;var pb=(asp<0.85)?1.45:1.0;var br=1.0+0.011*Math.sin(simTime*0.17)+0.004*Math.sin(simTime*0.43+1.1);return Math.pow(galR,0.62)*FILL*camDist*Math.tan(FOV/2)*Math.min(1,asp*pb)*(asp>1.15?0.74:0.80)*br;}
 
 var SLOTS=6;
 var distA=new Float32Array(SLOTS*4);
@@ -1790,7 +1790,7 @@ gl.uniform1f(u.uInside,insideMix);
   var hcx=cam.vp[12],hcy=cam.vp[13],hcw=cam.vp[15];
   var behind=hcw<=0.02;
   var coreUVx=0.5+0.5*(hcx/Math.max(hcw,1e-6)), coreUVy=0.5+0.5*(hcy/Math.max(hcw,1e-6));
-  var galRuv=Math.min(0.5*gs/(camDist*Math.tan(FOV/2)),0.375*Math.pow(galR,0.62),0.44*W/H);
+  var galRuv=Math.min(0.5*gs/(camDist*Math.tan(FOV/2)),0.375*Math.pow(galR,0.62),0.44*Math.min(1,(W/H)*((W/H)<0.85?1.45:1.0)));
   gl.uniform2f(hudP.u.uRes,W,H);
   gl.uniform3f(hudP.u.uCore,coreUVx,coreUVy,behind?0.0:galRuv*0.90);
   gl.uniform3f(hudP.u.uTouch,grab.uvx,grab.uvy,grab.active?1.0:0.0);
@@ -2084,7 +2084,7 @@ gl.uniform1f(u.uInside,insideMix);
   /* HUD labels */
   var cw2=canvas.clientWidth,ch2=canvas.clientHeight;
   var compact=cw2<520;
-  var nshow=compact?3:5;
+  var nshow=5;
   var R=galRuv*ch2*1.30;
   var st3=AGENTS.stats;
   var vals,names;
@@ -2104,7 +2104,7 @@ gl.uniform1f(u.uInside,insideMix);
     var L2=labels[i];
     if(i<nshow){
       var lx,ly;
-      if(compact){lx=cw2-(planetMix>0.45?58:42);ly=ch2*0.115+i*(ch2*0.078);}
+      if(compact){lx=cw2-(planetMix>0.45?58:44);ly=ch2*0.085+i*(ch2*0.066);}
       else{lx=cw2*0.145;ly=ch2*0.32+i*(ch2*0.115);}
       ly=Math.min(ly,ch2-84);
       L2.el.style.textAlign='right';
