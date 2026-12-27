@@ -31,16 +31,13 @@
   #panel .pev b{color:rgba(216,251,255,.8);font-weight:500}
   #err{position:fixed;inset:0;display:none;align-items:center;justify-content:center;
     background:#0a0508;color:#ffd9d9;font-size:15px;line-height:1.9;padding:26px;text-align:center;white-space:pre-wrap;z-index:9}
-  #inbtn{position:fixed;right:10px;bottom:10px;z-index:9;background:rgba(10,22,28,.72);color:#8ff;border:1px solid rgba(120,230,255,.35);border-radius:10px;padding:9px 12px;font:600 12px/1 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.2px;backdrop-filter:blur(6px)}
-#inbtn:active{background:rgba(30,70,90,.9)}
-#hud{position:fixed;top:8px;left:8px;color:#8ff;font:11px/1.5 ui-monospace,monospace;opacity:.65;display:none;white-space:pre;z-index:8}
+  #hud{position:fixed;top:8px;left:8px;color:#8ff;font:11px/1.5 ui-monospace,monospace;opacity:.65;display:none;white-space:pre;z-index:8}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="hint">اسحب بإيدك… وشوفها بترجع لوحدها</div>
 <div id="err"></div>
-<button id="inbtn">جوه المجره</button>
 <div id="hud"></div>
 <div id="panel">
   <div class="prow"><i>الوكلاء</i><b id="p-total">0</b></div>
@@ -95,7 +92,7 @@ var STAR_VS=[
 "in vec4 aMisc;",
 "in float aState;",
 "uniform mat4 uViewProj;",
-"uniform float uTime,uPointScale,uSpin,uScale,uOmegaP,uArms,uTanP,uDensExp,uArmLo,uArmHi,uFall,uOrbPhase,uArmPhase,uInside;",
+"uniform float uTime,uPointScale,uSpin,uScale,uOmegaP,uArms,uTanP,uDensExp,uArmLo,uArmHi,uFall;",
 "uniform vec4 uDistA[6];",
 "uniform vec4 uDistB[6];",
 "uniform vec3 uCamPos;",
@@ -120,7 +117,7 @@ var STAR_VS=[
 "}",
 "float armDensity(float a,float th){",
 "  float lr=log(max(a,0.035));",
-"  float ph=uArms*((th-uArmPhase)-lr/uTanP);",
+"  float ph=uArms*((th-uOmegaP*uTime)-lr/uTanP);",
 "  float dexp=mix(9.0,4.2,smoothstep(0.0,0.90,a));",
 "  float d=exp(dexp*(cos(ph)-1.0));",
 "  d*=0.76+0.24*sin(ph*3.0+1.7)+0.10*sin(ph*7.0-0.6);",
@@ -131,9 +128,9 @@ var STAR_VS=[
 "  vec3 pos; float size=aMisc.x; float bright=aMisc.z; vec3 col;",
 "  if(type<0.5){",
 "    float a=clamp(aSeed.x,0.02,1.0);",
-"    float th=aSeed.y*6.2831853+uOrbPhase/(0.28+a*2.2);",
+"    float th=aSeed.y*6.2831853+uTime*uSpin/(0.28+a*2.2);",
 "    float lr=log(max(a,0.035));",
-"    float ph=uArms*((th-uArmPhase)-lr/uTanP);",
+"    float ph=uArms*((th-uOmegaP*uTime)-lr/uTanP);",
 "    float dens=armDensity(a,th);",
 "    float clump=0.58+0.42*sin(ph*2.3+1.3+3.0*a)+0.16*sin(ph*5.7-0.8);",
 "    float j=0.008+0.026*a;",
@@ -158,7 +155,6 @@ var STAR_VS=[
 "    float ph=acos(clamp(aSeed.z*2.0-1.0,-1.0,1.0));",
 "    pos=vec3(r*sin(ph)*cos(th),r*cos(ph)*0.78,r*sin(ph)*sin(th));",
 "    col=vec3(0.72,0.78,1.0); bright*=0.13;",
-"    if(uInside>0.001){bright*=mix(1.0,7.5,uInside);size*=mix(1.0,1.05,uInside);}",
 "  } else if(type<3.5){",
 "    float life=2.6+aSeed.w*4.5;",
 "    float pha=fract(uTime/life+aSeed.y);",
@@ -230,9 +226,6 @@ var STAR_VS=[
 "  pos*=uScale;",
 "  gl_Position=uViewProj*vec4(pos,1.0);",
 "  float dist=max(0.001,length(pos-uCamPos));",
-"  float nf=1.0;",
-"  if(uInside>0.001){nf=smoothstep(0.05,0.34,dist);bright*=mix(1.0,mix(0.18,1.0,nf),uInside);}",
-"  if(uInside>0.001){float rr2=length(pos.xz)/max(uScale,0.001);bright*=mix(1.0,mix(0.26,1.0,smoothstep(0.10,0.44,rr2)),uInside);}",
 "  float ps=size*uScale*uPointScale/dist;",
 "  if(type>5.5&&type<6.5){",
 "    int bi2=int(aMisc.w*4.0+0.5);",
@@ -241,9 +234,7 @@ var STAR_VS=[
 "  }",
 "  if(type>4.5&&type<5.5) ps*=3.0;",
 "  ps*=0.78+0.92*pow(clamp(bright,0.0,8.0),0.45);",
-"  if(uInside>0.001)ps*=mix(1.0,mix(1.0,1.0,nf),uInside);",
 "  ps=clamp(ps,1.0,(type>5.5)?96.0:48.0);",
-"  if(uInside>0.001)ps=min(ps,mix(96.0,26.0,uInside));",
 "  gl_PointSize=ps; vPx=ps;",
 "}",
 ""
@@ -302,7 +293,7 @@ var SOFT_VS=[
 "in vec4 aMisc;",
 "in vec2 aCorner;",
 "uniform mat4 uViewProj;",
-"uniform float uTime,uPointScale,uScale,uOmegaP,uArms,uTanP,uVpH,uArmPhase;",
+"uniform float uTime,uPointScale,uScale,uOmegaP,uArms,uTanP,uVpH;",
 "uniform vec3 uCamPos;",
 "out vec3 vCol; out float vBright; out float vKind; out float vRnd; out vec2 vUv;",
 "void main(){",
@@ -310,7 +301,7 @@ var SOFT_VS=[
 "  float k=aMisc.z;",
 "  float arm=log(max(a,0.05))/uTanP+floor(aSeed.z*uArms)*6.2831853/uArms;",
 "  float jit=k>4.5?0.22:(k>3.5?0.78:(k>2.5?0.42:1.15));",
-"  float th=arm+(aSeed.w-0.5)*jit+uArmPhase+((k>0.5&&k<1.5)?0.16:(k>2.5?0.30:0.0));",
+"  float th=arm+(aSeed.w-0.5)*jit+uOmegaP*uTime+((k>0.5&&k<1.5)?0.16:(k>2.5?0.30:0.0));",
 "  float yoff=(aSeed.z-0.5)*(k>4.5?0.05:(k>3.5?0.12:(k>2.5?0.02:0.03)));",
 "  vec3 pos=vec3(a*cos(th),yoff,a*sin(th))*uScale;",
 "  float dist=max(0.001,length(pos-uCamPos));",
@@ -371,7 +362,7 @@ var DUST_FS=[
 "#version 300 es",
 "precision highp float;",
 "in vec2 vQ;",
-"uniform float uTime,uOmegaP,uArms,uTanP,uDustAmt,uLightAmt,uBulgeAmt,uArmPhase;",
+"uniform float uTime,uOmegaP,uArms,uTanP,uDustAmt,uLightAmt,uBulgeAmt;",
 "out vec4 o;",
 "float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}",
 "float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);",
@@ -381,7 +372,7 @@ var DUST_FS=[
 "  float a=length(vQ);",
 "  if(a>1.12) discard;",
 "  float th=atan(vQ.y,vQ.x);",
-"  float thp=th-uArmPhase;",
+"  float thp=th-uOmegaP*uTime;",
 "  float lr=log(max(a,0.030));",
 "  float ph=uArms*thp-uArms*lr/uTanP;",
 "  vec2 pf=vec2(a*cos(thp),a*sin(thp));",
@@ -822,10 +813,6 @@ function resize(){
 window.addEventListener('resize',resize);
 var params=new URLSearchParams(location.search);
 var camDist=3.6,camDistUser=3.6,zoomEase=1.0,vortexPhase=0,holdT=0;
-var galR=1.0,galRT=1.0,orbPhase=0,armPhase=0;
-var insideOn=false,insideMix=0;
-if(params.get("in")){insideOn=true;insideMix=1;}
-if(params.get("galr")){galR=galRT=parseFloat(params.get("galr"));}
 var bornSlots=[[0,0,-99],[0,0,-99],[0,0,-99],[0,0,-99]],bornCur=0;
 if(params.get('birth')){var bp=params.get('birth').split(',').map(Number);bornSlots[0]=[bp[0],bp[1],-(bp[2]||0)];}
 var FILL=parseFloat(params.get('f')||'1.02');
@@ -844,21 +831,11 @@ function camera(){
   az=0.30*Math.sin(simTime*0.045)+0.015*Math.sin(simTime*0.11);
   el=0.62+0.035*Math.sin(simTime*0.031+1.2)+0.004*Math.sin(simTime*1.57);
   var eye=[camDist*Math.cos(el)*Math.sin(az),camDist*Math.sin(el),camDist*Math.cos(el)*Math.cos(az)];
-  var fov=FOV;
-  if(insideMix>0.0005){
-    var gI=galScaleNow();
-    var ang=simTime*0.075;
-    var Ri=1.12*Math.pow(Math.max(galR,0.3),0.5);
-    var eyeIn=[Math.cos(ang)*Ri,0.03*gI,Math.sin(ang)*Ri];
-    var m=insideMix;
-    eye=[eye[0]+(eyeIn[0]-eye[0])*m,eye[1]+(eyeIn[1]-eye[1])*m,eye[2]+(eyeIn[2]-eye[2])*m];
-    fov=FOV+(1.15-FOV)*m;
-  }
-  var gT=galScaleNow();var tgt=[0.42*gT*insideMix*Math.cos(ang+1.15),0.03*gT*insideMix,0.42*gT*insideMix*Math.sin(ang+1.15)];var view=lookAt(eye,tgt,[0,1,0]);
-  var proj=perspective(fov,W/H,0.06,80);
+  var view=lookAt(eye,[0,0,0],[0,1,0]);
+  var proj=perspective(FOV,W/H,0.1,80);
   return {eye:eye,vp:mul(proj,view)};
 }
-function galScaleNow(){var asp=W/H;var br=1.0+0.011*Math.sin(simTime*0.17)+0.004*Math.sin(simTime*0.43+1.1);return Math.pow(galR,0.62)*FILL*camDist*Math.tan(FOV/2)*Math.min(1,asp)*(asp>1.15?0.74:0.80)*br;}
+function galScaleNow(){var asp=W/H;var br=1.0+0.011*Math.sin(simTime*0.17)+0.004*Math.sin(simTime*0.43+1.1);return FILL*camDist*Math.tan(FOV/2)*Math.min(1,asp)*(asp>1.15?0.74:0.80)*br;}
 
 var SLOTS=6;
 var distA=new Float32Array(SLOTS*4);
@@ -962,8 +939,7 @@ canvas.addEventListener('pointermove',function(e){
   var p=localPt(e);var prev=pointers[e.pointerId];pointers[e.pointerId]=p;
   if(pinch&&Object.keys(pointers).length>=2){
     var d=pdist()||1;
-    if(pinch.gal0===undefined)pinch.gal0=galR;
-    galRT=Math.max(0.62,Math.min(1.25,pinch.gal0*(d/Math.max(pinch.dist,1))));
+    camDistUser=Math.max(2.2,Math.min(7.0,pinch.cam*(pinch.dist/d)));camDist=camDistUser*zoomEase;
     return;
   }
   if(!grab.active)return;
@@ -990,9 +966,6 @@ function endP(e,birth){
     grab.active=false;grab.strength=0;holdT=0;
   }
 }
-var inbtnEl=document.getElementById('inbtn');
-function setInside(v){insideOn=v;inbtnEl.textContent=v?'برّه المجره':'جوه المجره';}
-inbtnEl.addEventListener('click',function(ev){ev.preventDefault();setInside(!insideOn);});
 canvas.addEventListener('pointerup',function(e){endP(e,true);});
 canvas.addEventListener('pointercancel',function(e){endP(e,true);});
 canvas.addEventListener('pointerleave',function(e){endP(e,false);});
@@ -1027,10 +1000,6 @@ function frame(now){
 
   // inertia: keep stirring a moment after the finger stops
   stateFlush();
-  insideMix+=((insideOn?1:0)-insideMix)*Math.min(1,dt*1.15);
-  galR+=(galRT-galR)*Math.min(1,dt*4.5);
-  var kOrb=Math.pow(Math.max(galR,0.2),-1.5);
-  orbPhase+=dt*0.10*kOrb; armPhase+=dt*0.055*kOrb;
   zoomEase+=((grab.active?0.92:1.0)-zoomEase)*Math.min(1,dt*0.75);
   camDist=camDistUser*zoomEase;
   if(grab.active){
@@ -1063,15 +1032,14 @@ function frame(now){
   gl.uniform1f(u.uPointScale,H/(2*Math.tan(FOV/2)));
   gl.uniform1f(u.uSpin,0.10);
   gl.uniform1f(u.uScale,gs);
-  gl.uniform1f(u.uOmegaP,0.055);gl.uniform1f(u.uOrbPhase,orbPhase);gl.uniform1f(u.uArmPhase,armPhase);
+  gl.uniform1f(u.uOmegaP,0.055);
   gl.uniform1f(u.uArms,ARMS);
   gl.uniform1f(u.uTanP,Math.tan(PITCH));
   gl.uniform1f(u.uDensExp,10.0);
   gl.uniform1f(u.uArmLo,ALOW);
   gl.uniform1f(u.uArmHi,AHIGH);
   gl.uniform1f(u.uFall,FALL);
-  gl.uniform1f(u.uGain,GAIN*(1.0-0.72*insideMix));
-gl.uniform1f(u.uInside,insideMix);
+  gl.uniform1f(u.uGain,GAIN);
   gl.uniform3fv(u.uCamPos,new Float32Array(cam.eye));
   gl.uniform1f(u.uTime,simTime);
   gl.uniform4fv(u.uBorn,new Float32Array([bornSlots[0][0],bornSlots[0][1],bornSlots[0][2],0,bornSlots[1][0],bornSlots[1][1],bornSlots[1][2],0,bornSlots[2][0],bornSlots[2][1],bornSlots[2][2],0,bornSlots[3][0],bornSlots[3][1],bornSlots[3][2],0]));
@@ -1086,7 +1054,7 @@ gl.uniform1f(u.uInside,insideMix);
   gl.uniform1f(v.uTime,simTime);
   gl.uniform1f(v.uPointScale,H/(2*Math.tan(FOV/2)));
   gl.uniform1f(v.uScale,gs);
-  gl.uniform1f(v.uOmegaP,0.055);gl.uniform1f(v.uArmPhase,armPhase);
+  gl.uniform1f(v.uOmegaP,0.055);
   gl.uniform1f(v.uArms,ARMS);
   gl.uniform1f(v.uTanP,Math.tan(PITCH));
   gl.uniform3fv(v.uCamPos,new Float32Array(cam.eye));
@@ -1098,7 +1066,7 @@ gl.uniform1f(u.uInside,insideMix);
   /* holographic HUD */
   gl.useProgram(hudP.p);
   var coreUVx=0.5+az*0.10, coreUVy=0.5-(el-0.62)*0.10;
-  var galRuv=Math.min(0.5*gs/(camDist*Math.tan(FOV/2)),0.375*Math.pow(galR,0.62),0.44*W/H);
+  var galRuv=Math.min(0.5*gs/(camDist*Math.tan(FOV/2)),0.375,0.44*W/H);
   gl.uniform2f(hudP.u.uRes,W,H);
   gl.uniform3f(hudP.u.uCore,coreUVx,coreUVy,galRuv*0.90);
   gl.uniform3f(hudP.u.uTouch,grab.uvx,grab.uvy,grab.active?1.0:0.0);
@@ -1128,12 +1096,12 @@ gl.uniform1f(u.uInside,insideMix);
   gl.uniformMatrix4fv(dustP.u.uViewProj,false,cam.vp);
   gl.uniform1f(dustP.u.uScale,gs);
   gl.uniform1f(dustP.u.uTime,simTime);
-  gl.uniform1f(dustP.u.uOmegaP,0.055);gl.uniform1f(dustP.u.uArmPhase,armPhase);
+  gl.uniform1f(dustP.u.uOmegaP,0.055);
   gl.uniform1f(dustP.u.uArms,ARMS);
   gl.uniform1f(dustP.u.uTanP,Math.tan(PITCH));
-  gl.uniform1f(dustP.u.uDustAmt,1.0*(1.0-0.45*insideMix));
-  gl.uniform1f(dustP.u.uLightAmt,parseFloat(params.get('light')||'0.62')*(1.0-0.72*insideMix));
-  gl.uniform1f(dustP.u.uBulgeAmt,parseFloat(params.get('bulge')||'0.55')*(1.0-0.82*insideMix));
+  gl.uniform1f(dustP.u.uDustAmt,1.0);
+  gl.uniform1f(dustP.u.uLightAmt,parseFloat(params.get('light')||'0.62'));
+  gl.uniform1f(dustP.u.uBulgeAmt,parseFloat(params.get('bulge')||'0.55'));
   gl.bindVertexArray(planeVAO);
   gl.drawArrays(gl.TRIANGLES,0,6);
   gl.bindVertexArray(null);
@@ -1190,9 +1158,9 @@ gl.uniform1f(u.uInside,insideMix);
   gl.uniform2f(compP.u.uRes,W,H);
   gl.uniform3f(compP.u.uCoreUV,coreU,coreV,pulse);
   gl.uniform1f(compP.u.uGalR,0.5*gs/(camDist*Math.tan(FOV/2)));
-  gl.uniform1f(compP.u.uExposure,EXPO*(1.0-0.56*insideMix));
+  gl.uniform1f(compP.u.uExposure,EXPO);
   gl.uniform1f(compP.u.uTime,simTime);
-  gl.uniform1f(compP.u.uBloomAmt,(PBLOOM>=0?PBLOOM:0.78)*(1.0-0.55*insideMix));
+  gl.uniform1f(compP.u.uBloomAmt,PBLOOM>=0?PBLOOM:0.78);
   gl.uniform1f(compP.u.uTau,TAU*(grab.active?1.15:1.0));
   gl.uniform1f(compP.u.uCA,0.30);
   gl.uniform1f(compP.u.uVig,0.42);
